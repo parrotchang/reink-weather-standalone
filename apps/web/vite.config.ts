@@ -9,7 +9,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     // 相對路徑：APK 內以 https://localhost（Capacitor）或 file:// 載入皆可運作
-    base: standalone ? './' : '/',
+        base: standalone ? './' : '/',
+    define: {
+      'import.meta.env.VITE_STANDALONE': JSON.stringify(standalone ? 'true' : 'false'),
+    },
     plugins: [react()],
     resolve: {
       conditions: ['@weather/source', ...defaultClientConditions],
