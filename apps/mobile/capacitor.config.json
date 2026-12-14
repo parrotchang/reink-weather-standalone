@@ -1,0 +1,17 @@
+{
+  "appId": "app.reink.weather",
+  "appName": "天氣看板",
+  "webDir": "../web/dist-standalone",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FFFFFF",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

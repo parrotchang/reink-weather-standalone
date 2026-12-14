@@ -1,0 +1,20 @@
+{
+  "name": "@weather/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Capacitor Android 外殼：把免伺服器 Web 版打包成可安裝在電子紙閱讀器的單機 APK",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "apk": "node scripts/build-apk.mjs",
+    "apk:release": "node scripts/build-apk.mjs --release",
+    "sync": "node scripts/build-apk.mjs --sync-only"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  }
+}
