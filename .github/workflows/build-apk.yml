@@ -20,14 +20,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Install Android platform & build-tools
+      - name: Install Android platform & build-tools (runner preinstalled SDK)
         run: |
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n1)
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-35" "build-tools;35.0.0"
+      # 新增了 sql.js / hono / Capacitor 相依，鎖定檔需重新產生
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm --filter @weather/mobile apk
       - uses: actions/upload-artifact@v4
         with:
           name: reink-weather-apk
           path: apps/mobile/dist-apk/*.apk
+          if-no-files-found: error
