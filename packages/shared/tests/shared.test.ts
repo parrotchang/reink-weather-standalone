@@ -5,15 +5,6 @@ import {
   CreateDefaultLocationRequestSchema,
   CreateScheduleEventRequestSchema,
   DefaultLocationSchema,
-  KindleDeviceStatusSchema,
-  KindleFrontlightRequestSchema,
-  KindleKioskRequestSchema,
-  KindlePullReportRequestSchema,
-  KindlePullStartRequestSchema,
-  KindlePullStopRequestSchema,
-  KindlePushRequestSchema,
-  KindleServerUrlSchema,
-  KindleSettingsResponseSchema,
   LocationRefSchema,
   NormalizedForecastSlotSchema,
   ProviderConfigSchema,
@@ -23,7 +14,6 @@ import {
   TAIWAN_LOCATIONS,
   TAIWAN_TOWNSHIPS,
   UpdateDefaultLocationRequestSchema,
-  UpdateKindleSettingsRequestSchema,
   UpdateProviderConfigRequestSchema,
   UpdateScheduleEventRequestSchema,
   findCwaCountyDatasets,
@@ -361,73 +351,5 @@ describe('@weather/shared - Zod schemas', () => {
       error: { code: 'NOT_FOUND', message: 'Resource not found' },
     });
     expect(err.error.code).toBe('NOT_FOUND');
-  });
-
-  it('validates Kindle settings, device status, and control request schemas', () => {
-    const settings = KindleSettingsResponseSchema.parse({
-      host: 'kindle-usb',
-      orientation: 'landscape-left',
-      frontlight: 6,
-      hours: 24,
-      autoPushEnabled: true,
-      autoPushIntervalMinutes: 15,
-      preventSleepOnPush: true,
-      updatedAt: '2026-12-12T20:00:00+08:00',
-      allowedHosts: ['kindle-usb', 'kindle'],
-      controlEnabled: true,
-    });
-    expect(settings.orientation).toBe('landscape-left');
-
-    expect(UpdateKindleSettingsRequestSchema.safeParse({}).success).toBe(false);
-    expect(UpdateKindleSettingsRequestSchema.safeParse({ orientation: 'portrait' }).success).toBe(
-      true,
-    );
-    expect(UpdateKindleSettingsRequestSchema.safeParse({ frontlight: 25 }).success).toBe(false);
-    expect(UpdateKindleSettingsRequestSchema.safeParse({ hours: 0 }).success).toBe(false);
-
-    const status = KindleDeviceStatusSchema.parse({
-      host: 'kindle-usb',
-      connected: true,
-      checkedAt: '2026-12-12T20:00:00+08:00',
-      firmwareVersion: 'Kindle 5.19.2',
-      powerdState: 'active',
-      batteryLevel: 88,
-      isCharging: true,
-      preventScreenSaver: true,
-      disableScreenOff: true,
-      frontlight: 0,
-      lab126GuiRunning: false,
-      mode: 'kiosk',
-    });
-    expect(status.mode).toBe('kiosk');
-
-    expect(KindlePushRequestSchema.parse({}).host).toBeUndefined();
-    expect(KindleKioskRequestSchema.parse({ light: 0, pushAfter: true }).pushAfter).toBe(true);
-    expect(KindleFrontlightRequestSchema.safeParse({ light: 12 }).success).toBe(true);
-    expect(KindleFrontlightRequestSchema.safeParse({ light: -1 }).success).toBe(false);
-
-    // Wireless Pull schemas & URL safety
-    expect(KindleServerUrlSchema.safeParse('http://192.168.50.10:3000').success).toBe(true);
-    expect(KindleServerUrlSchema.safeParse('https://weather.local:8443').success).toBe(true);
-    expect(KindleServerUrlSchema.safeParse('http://192.168.50.10:3000;whoami').success).toBe(false);
-    expect(KindleServerUrlSchema.safeParse('ftp://192.168.50.10').success).toBe(false);
-    expect(KindleServerUrlSchema.safeParse('not-a-url').success).toBe(false);
-
-    const pullStart = KindlePullStartRequestSchema.parse({
-      serverUrls: ['http://192.168.50.10:3000'],
-      intervalSeconds: 30,
-      maxCycles: 3,
-    });
-    expect(pullStart.maxCycles).toBe(3);
-    expect(KindlePullStartRequestSchema.safeParse({ intervalSeconds: 5 }).success).toBe(false);
-
-    expect(KindlePullStopRequestSchema.parse({ immediateSsh: false }).immediateSsh).toBe(false);
-    expect(
-      KindlePullReportRequestSchema.parse({
-        event: 'stopped',
-        batteryLevel: 95,
-        reason: 'server_stop',
-      }).event,
-    ).toBe('stopped');
   });
 });

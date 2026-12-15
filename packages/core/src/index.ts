@@ -160,3 +160,21 @@ export {
   type AccuWeatherProviderOptions,
   type MappedAccuWeatherCondition,
 } from './providers/accuweather/index.js';
+
+export {
+  MET_NORWAY_DEFAULT_BASE_URL,
+  MET_NORWAY_DEFAULT_FETCH_INTERVAL_MINUTES,
+  MET_NORWAY_DEFAULT_TIMEOUT_MS,
+  MET_NORWAY_DEFAULT_USER_AGENT,
+  MET_NORWAY_PROVIDER_ID,
+  MET_NORWAY_PROVIDER_NAME,
+  MetNorwayForecastResponseSchema,
+  MetNorwayProvider,
+  MetNorwayProviderError,
+  mapMetNorwaySymbol,
+  parseMetNorwayForecast,
+  stripMetNorwaySymbolSuffix,
+  type MappedMetNorwayCondition,
+  type MetNorwayProviderErrorCode,
+  type MetNorwayProviderOptions,
+} from './providers/met-norway/index.js';

@@ -21,6 +21,7 @@ const PROVIDER_SHORT_LABELS: Readonly<Record<string, string>> = Object.freeze({
   cwa: 'CWA',
   'open-meteo': 'Open-Meteo',
   accuweather: 'AccuWeather',
+  'met-norway': 'MET Norway',
 });
 
 /** 將 Provider ID 轉為精簡可讀名稱（供生活建議與多來源分歧文案使用） */
