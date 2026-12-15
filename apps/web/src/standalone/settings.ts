@@ -11,17 +11,20 @@ export type EinkOrientation = 'landscape-right' | 'portrait';
 export interface ProviderSettings {
   cwaApiKey: string;
   accuweatherApiKey: string;
+  /** MET Norway 不需金鑰；此為選填聯絡方式（Email 或網址），附在 User-Agent 供 MET 識別 */
+  metNorwayContact: string;
   cwaTownshipMode: CwaTownshipMode;
   openMeteoModel: string;
   /** AccuWeather 是否同時抓取 5 日預報（每次更新消耗 2 次而非 1 次 API 額度） */
   accuweatherIncludeDaily: boolean;
-  /** 融合主錨點：cwa / open-meteo / accuweather / none */
+  /** 融合主錨點：cwa / open-meteo / accuweather / met-norway / none */
   primaryProvider: string;
 }
 
 export const DEFAULT_PROVIDER_SETTINGS: ProviderSettings = {
   cwaApiKey: '',
   accuweatherApiKey: '',
+  metNorwayContact: '',
   cwaTownshipMode: '3d',
   openMeteoModel: 'best_match',
   accuweatherIncludeDaily: true,
@@ -58,6 +61,7 @@ export function sanitizeProviderSettings(input: Partial<ProviderSettings>): Prov
   return {
     cwaApiKey: String(merged.cwaApiKey ?? '').trim(),
     accuweatherApiKey: String(merged.accuweatherApiKey ?? '').trim(),
+    metNorwayContact: String(merged.metNorwayContact ?? '').trim().slice(0, 120),
     cwaTownshipMode: mode,
     openMeteoModel: String(merged.openMeteoModel ?? '').trim() || 'best_match',
     accuweatherIncludeDaily: merged.accuweatherIncludeDaily !== false,

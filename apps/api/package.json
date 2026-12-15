@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.14.1",
-    "@resvg/resvg-js": "^2.6.2",
     "@weather/core": "workspace:*",
     "@weather/shared": "workspace:*",
     "hono": "^4.7.6"

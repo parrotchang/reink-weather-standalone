@@ -24,14 +24,13 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { HealthResponse } from '@weather/shared';
 import { useState, type ReactNode } from 'react';
-import { IS_STANDALONE } from '../standalone/flag.js';
 
 export type NavSection =
   | 'dashboard'
   | 'locations'
   | 'schedule'
   | 'providers'
-  | 'kindle'
+  | 'eink'
   | 'settings';
 
 export type HealthState =
@@ -87,29 +86,22 @@ const NAV_ITEMS: Array<{
     icon: <TuneIcon fontSize="small" />,
   },
   {
-    id: 'kindle',
-    label: 'Kindle 顯示器',
-    subtitle: '電子紙控制與預覽',
+    id: 'eink',
+    label: '電子紙看板',
+    subtitle: '全螢幕天氣看板',
     icon: <TabletMacIcon fontSize="small" />,
   },
 ];
 
-/** 獨立 APK：以「電子紙看板」取代 Kindle 遠端控制，並新增 API 金鑰設定頁 */
-const VISIBLE_NAV_ITEMS: typeof NAV_ITEMS = IS_STANDALONE
-  ? [
-      ...NAV_ITEMS.map((item) =>
-        item.id === 'kindle'
-          ? { ...item, label: '電子紙看板', subtitle: '全螢幕天氣看板' }
-          : item,
-      ),
-      {
-        id: 'settings' as const,
-        label: '設定',
-        subtitle: 'API 金鑰與氣象來源參數',
-        icon: <SettingsIcon fontSize="small" />,
-      },
-    ]
-  : NAV_ITEMS;
+const VISIBLE_NAV_ITEMS: typeof NAV_ITEMS = [
+  ...NAV_ITEMS,
+  {
+    id: 'settings' as const,
+    label: '設定',
+    subtitle: 'API 金鑰與氣象來源參數',
+    icon: <SettingsIcon fontSize="small" />,
+  },
+];
 
 export function AdminLayout({
   activeSection,

@@ -3,14 +3,6 @@ import {
   DefaultLocationSchema,
   DefaultLocationsListResponseSchema,
   HealthResponseSchema,
-  KindleDeviceStatusSchema,
-  KindleFrontlightResponseSchema,
-  KindleKioskResponseSchema,
-  KindlePullStartResponseSchema,
-  KindlePullStopResponseSchema,
-  KindlePushResponseSchema,
-  KindleRestoreResponseSchema,
-  KindleSettingsResponseSchema,
   LocationsListResponseSchema,
   ProviderConfigSchema,
   ProviderConfigsListResponseSchema,
@@ -22,27 +14,11 @@ import {
   type DefaultLocation,
   type EventSource,
   type HealthResponse,
-  type KindleDeviceStatus,
-  type KindleFrontlightRequest,
-  type KindleFrontlightResponse,
-  type KindleKioskRequest,
-  type KindleKioskResponse,
-  type KindleOrientation,
-  type KindlePullStartRequest,
-  type KindlePullStartResponse,
-  type KindlePullStopRequest,
-  type KindlePullStopResponse,
-  type KindlePushRequest,
-  type KindlePushResponse,
-  type KindleRestoreRequest,
-  type KindleRestoreResponse,
-  type KindleSettingsResponse,
   type LocationRef,
   type ProviderConfig,
   type ScheduleEvent,
   type SynthesizedForecastResponse,
   type UpdateDefaultLocationRequest,
-  type UpdateKindleSettingsRequest,
   type UpdateProviderConfigRequest,
   type UpdateScheduleEventRequest,
 } from '@weather/shared';
@@ -310,110 +286,6 @@ export async function fetchForecast(
   return requestJson(fetchImpl, `/api/forecast${query}`, SynthesizedForecastResponseSchema);
 }
 
-export async function fetchKindleSettings(
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindleSettingsResponse> {
-  return requestJson(fetchImpl, '/api/kindle/settings', KindleSettingsResponseSchema);
-}
-
-export async function updateKindleSettings(
-  input: UpdateKindleSettingsRequest,
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindleSettingsResponse> {
-  return requestJson(fetchImpl, '/api/kindle/settings', KindleSettingsResponseSchema, {
-    method: 'PATCH',
-    body: JSON.stringify(input),
-  });
-}
-
-export async function fetchKindleStatus(
-  host?: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindleDeviceStatus> {
-  const query = buildQueryString({ host });
-  return requestJson(fetchImpl, `/api/kindle/status${query}`, KindleDeviceStatusSchema);
-}
-
-export async function pushKindleDisplay(
-  input: KindlePushRequest = {},
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindlePushResponse> {
-  return requestJson(fetchImpl, '/api/kindle/push', KindlePushResponseSchema, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
-export async function enterKindleKiosk(
-  input: KindleKioskRequest = {},
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindleKioskResponse> {
-  return requestJson(fetchImpl, '/api/kindle/kiosk', KindleKioskResponseSchema, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
-export async function restoreKindleNormal(
-  input: KindleRestoreRequest = {},
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindleRestoreResponse> {
-  return requestJson(fetchImpl, '/api/kindle/restore', KindleRestoreResponseSchema, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
-export async function setKindleFrontlight(
-  input: KindleFrontlightRequest,
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindleFrontlightResponse> {
-  return requestJson(fetchImpl, '/api/kindle/light', KindleFrontlightResponseSchema, {
-    method: 'PATCH',
-    body: JSON.stringify(input),
-  });
-}
-
-export async function startKindlePullMode(
-  input: KindlePullStartRequest = {},
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindlePullStartResponse> {
-  return requestJson(fetchImpl, '/api/kindle/pull/start', KindlePullStartResponseSchema, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
-export async function stopKindlePullMode(
-  input: KindlePullStopRequest = {},
-  fetchImpl: typeof fetch = fetch,
-): Promise<KindlePullStopResponse> {
-  return requestJson(fetchImpl, '/api/kindle/pull/stop', KindlePullStopResponseSchema, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
-export interface KindlePreviewUrlOptions {
-  orientation?: KindleOrientation;
-  hours?: number;
-  locationId?: string;
-  refresh?: boolean;
-  cacheBuster?: number | string;
-}
-
-export function buildKindlePreviewUrl(options: KindlePreviewUrlOptions = {}): string {
-  const query = buildQueryString({
-    preview: true,
-    orientation: options.orientation,
-    hours: options.hours !== undefined ? String(options.hours) : undefined,
-    locationId: options.locationId,
-    refresh: options.refresh ? true : undefined,
-    t: options.cacheBuster !== undefined ? String(options.cacheBuster) : undefined,
-  });
-  return `/api/render/kindle.png${query}`;
-}
-
 // ---------------------------------------------------------------------------
 // 免伺服器（獨立 APK）專用端點：App 內設定與電子紙看板
 // ---------------------------------------------------------------------------
@@ -421,6 +293,7 @@ export function buildKindlePreviewUrl(options: KindlePreviewUrlOptions = {}): st
 export interface AppProviderSettings {
   cwaApiKey: string;
   accuweatherApiKey: string;
+  metNorwayContact: string;
   cwaTownshipMode: '3d' | '7d' | '3d+7d';
   openMeteoModel: string;
   accuweatherIncludeDaily: boolean;

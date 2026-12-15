@@ -3,7 +3,6 @@ import type { ApiErrorResponse } from '@weather/shared';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { DatabaseError } from './db/types.js';
-import { KindleControlError } from './services/kindle-control-error.js';
 
 export class ApiError extends Error {
   readonly statusCode: ContentfulStatusCode;
@@ -91,25 +90,6 @@ export function mapErrorToHttpResponse(error: unknown): MappedHttpError {
     return {
       statusCode: 400,
       body: { error: { code: error.code, message: error.message } },
-    };
-  }
-
-  if (error instanceof KindleControlError) {
-    const statusCode: ContentfulStatusCode =
-      error.code === 'KINDLE_HOST_NOT_ALLOWED' || error.code === 'KINDLE_INVALID_CONFIG'
-        ? 400
-        : error.code === 'KINDLE_SSH_ERROR'
-          ? 502
-          : 503;
-    return {
-      statusCode,
-      body: {
-        error: {
-          code: error.code,
-          message: error.message,
-          ...(error.host !== undefined ? { details: { host: error.host } } : {}),
-        },
-      },
     };
   }
 

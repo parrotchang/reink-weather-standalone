@@ -4,7 +4,6 @@ import { DatabaseSync } from 'node:sqlite';
 import { runMigrations } from './migrations.js';
 import { DefaultLocationRepository } from './repositories/default-location-repository.js';
 import { ForecastCacheRepository } from './repositories/forecast-cache-repository.js';
-import { KindleSettingsRepository } from './repositories/kindle-settings-repository.js';
 import { ProviderConfigRepository } from './repositories/provider-config-repository.js';
 import { ScheduleEventRepository } from './repositories/schedule-event-repository.js';
 import type { OpenDatabaseOptions } from './types.js';
@@ -28,7 +27,6 @@ export interface WeatherDatabase {
   readonly scheduleEvents: ScheduleEventRepository;
   readonly forecastCache: ForecastCacheRepository;
   readonly providerConfigs: ProviderConfigRepository;
-  readonly kindleSettings: KindleSettingsRepository;
   close(): void;
 }
 
@@ -65,7 +63,6 @@ export function createWeatherDatabase(options: OpenDatabaseOptions = {}): Weathe
     scheduleEvents: new ScheduleEventRepository(db, now),
     forecastCache: new ForecastCacheRepository(db, now),
     providerConfigs: new ProviderConfigRepository(db, now),
-    kindleSettings: new KindleSettingsRepository(db, now),
     close() {
       db.close();
     },

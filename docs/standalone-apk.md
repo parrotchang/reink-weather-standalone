@@ -10,10 +10,17 @@
 | `fetch('/api/*')` → Node 上的 Hono | `apps/web/src/standalone/install.ts` 攔截 `/api/*`，交給 App 內的 Hono（`app.fetch`） |
 | `node:sqlite` 檔案 | `sql.js`（SQLite→WASM），內容序列化到 localStorage（`sqljs-adapter.ts`，Repository / Migration 原封不動沿用） |
 | 環境變數放 API 金鑰 | App 內「設定」頁，只存在本機 |
-| resvg 轉 PNG → Kindle SSH 推送 | 直接顯示 SVG 看板（`/api/render/eink.svg`），「電子紙看板」頁可全螢幕、自動更新 |
+| resvg 轉 PNG → 推送到裝置 | 直接顯示 SVG 看板（`/api/render/eink.svg`），「電子紙看板」頁可全螢幕、自動更新 |
 | 瀏覽器 CORS | Capacitor `CapacitorHttp` 以原生 HTTP 呼叫氣象 API，不受 CORS 限制 |
 
 伺服器模式（`pnpm dev` / `pnpm start`）完全保留；單機版由 `vite --mode standalone` 啟用（`VITE_STANDALONE=true`）。
+
+## 新增 MET Norway
+
+- `packages/core/src/providers/met-norway/`（Locationforecast 2.0 compact，免金鑰、預設啟用）
+- 前 ~60 小時的逐小時資料聚合為台灣時間 3 小時區段，之後為 6 小時區段（最多 7 天）。
+- MET 要求識別 User-Agent；瀏覽器無法設定，但 APK 的原生 HTTP 可以。可在「設定」填選填聯絡方式。
+- 已知限制：compact 資料沒有體感溫度，逐小時降雨機率取自涵蓋該時段的 6 小時預報。
 
 ## 新增 AccuWeather
 

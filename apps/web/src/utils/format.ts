@@ -44,12 +44,14 @@ export const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   cwa: '中央氣象署 CWA Open Data',
   'open-meteo': 'Open-Meteo',
   accuweather: 'AccuWeather',
+  'met-norway': 'MET Norway',
 };
 
 export const PROVIDER_SHORT_NAMES: Record<string, string> = {
   cwa: 'CWA',
   'open-meteo': 'Open-Meteo',
   accuweather: 'AccuWeather',
+  'met-norway': 'MET Norway',
 };
 
 export function getProviderDisplayName(providerId: string): string {

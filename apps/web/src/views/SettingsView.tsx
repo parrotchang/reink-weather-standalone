@@ -32,6 +32,7 @@ export interface SettingsViewProps {
 const PRIMARY_OPTIONS = [
   { value: 'cwa', label: 'CWA 中央氣象署（台灣建議）' },
   { value: 'accuweather', label: 'AccuWeather' },
+  { value: 'met-norway', label: 'MET Norway' },
   { value: 'open-meteo', label: 'Open-Meteo' },
   { value: 'none', label: '不指定主來源（純加權平均）' },
 ];
@@ -135,6 +136,28 @@ export function SettingsView({ onNotify, onSaved }: SettingsViewProps) {
                   />
                 }
                 label="同時取得 5 日預報（涵蓋 12 小時之後的時段，每次更新多用 1 次額度）"
+              />
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent>
+            <Stack spacing={2}>
+              <Typography variant="h6">MET Norway 挪威氣象局</Typography>
+              <Typography variant="body2" color="text.secondary">
+                免金鑰、預設啟用，全球任何經緯度皆可查詢。依{' '}
+                <Link href="https://api.met.no/doc/TermsOfService" target="_blank" rel="noreferrer">
+                  使用條款
+                </Link>{' '}
+                建議填入聯絡方式（Email 或網址），App 會把它附在請求的 User-Agent 中；留空也能使用。
+              </Typography>
+              <TextField
+                label="聯絡方式（選填）"
+                value={form.metNorwayContact}
+                onChange={(e) => patch({ metNorwayContact: e.target.value })}
+                autoComplete="off"
+                fullWidth
               />
             </Stack>
           </CardContent>

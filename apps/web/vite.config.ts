@@ -9,7 +9,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     // 相對路徑：APK 內以 https://localhost（Capacitor）或 file:// 載入皆可運作
-        base: standalone ? './' : '/',
+    base: standalone ? './' : '/',
+    // 直接內嵌旗標，不依賴（可能漏傳的隱藏檔）.env.standalone
     define: {
       'import.meta.env.VITE_STANDALONE': JSON.stringify(standalone ? 'true' : 'false'),
     },

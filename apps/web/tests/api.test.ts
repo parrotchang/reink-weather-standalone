@@ -2,28 +2,18 @@ import { findTaiwanCountyById, findTaiwanTownshipById } from '@weather/shared';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ApiClientError,
-  buildKindlePreviewUrl,
   createDefaultLocation,
   createScheduleEvent,
   deleteDefaultLocation,
   deleteScheduleEvent,
-  enterKindleKiosk,
   fetchApiHealth,
   fetchDefaultLocations,
   fetchForecast,
-  fetchKindleSettings,
-  fetchKindleStatus,
   fetchLocations,
   fetchProviders,
   fetchScheduleEvents,
   fetchTownshipsByCounty,
-  pushKindleDisplay,
-  restoreKindleNormal,
-  setKindleFrontlight,
-  startKindlePullMode,
-  stopKindlePullMode,
   updateDefaultLocation,
-  updateKindleSettings,
   updateProviderConfig,
   updateScheduleEvent,
 } from '../src/api.js';
@@ -250,150 +240,5 @@ describe('@weather/web - API client', () => {
     expect(forecast.summary.umbrellaRecommended).toBe(true);
     const forecastUrl = String(forecastFetch.mock.calls[0]![0]);
     expect(forecastUrl).toBe('/api/forecast?locationId=tw-taipei&refresh=true');
-  });
-
-  it('calls Kindle settings, status, push, kiosk, restore, frontlight endpoints and builds preview URL', async () => {
-    const sampleSettings = {
-      host: 'kindle-usb',
-      orientation: 'landscape-right' as const,
-      frontlight: 0,
-      hours: 36,
-      autoPushEnabled: false,
-      autoPushIntervalMinutes: 15,
-      preventSleepOnPush: false,
-      updatedAt: '2026-12-12T20:00:00+08:00',
-      allowedHosts: ['kindle-usb', 'kindle'],
-      controlEnabled: true,
-    };
-
-    const getSettingsFetch = vi.fn<typeof fetch>(async () => jsonResponse(sampleSettings));
-    const settings = await fetchKindleSettings(getSettingsFetch);
-    expect(settings.orientation).toBe('landscape-right');
-
-    const patchSettingsFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({ ...sampleSettings, orientation: 'portrait', autoPushEnabled: true }),
-    );
-    const updatedSettings = await updateKindleSettings(
-      { orientation: 'portrait', autoPushEnabled: true },
-      patchSettingsFetch,
-    );
-    expect(updatedSettings.orientation).toBe('portrait');
-    expect(patchSettingsFetch).toHaveBeenCalledWith(
-      '/api/kindle/settings',
-      expect.objectContaining({ method: 'PATCH' }),
-    );
-
-    const statusFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        host: 'kindle-usb',
-        connected: true,
-        checkedAt: '2026-12-12T20:00:00+08:00',
-        firmwareVersion: 'Kindle 5.19.2',
-        powerdState: 'active',
-        batteryLevel: 95,
-        isCharging: true,
-        preventScreenSaver: true,
-        disableScreenOff: true,
-        frontlight: 0,
-        lab126GuiRunning: false,
-        mode: 'kiosk',
-      }),
-    );
-    const status = await fetchKindleStatus('kindle-usb', statusFetch);
-    expect(status.mode).toBe('kiosk');
-    expect(statusFetch).toHaveBeenCalledWith(
-      '/api/kindle/status?host=kindle-usb',
-      expect.any(Object),
-    );
-
-    const pushFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        ok: true,
-        host: 'kindle-usb',
-        orientation: 'portrait',
-        dimensions: '1236x1648',
-        bytes: 204800,
-        forecastGeneratedAt: '2026-12-12T20:00:00+08:00',
-        pushedAt: '2026-12-12T20:01:00+08:00',
-      }),
-    );
-    const pushed = await pushKindleDisplay({ orientation: 'portrait' }, pushFetch);
-    expect(pushed.dimensions).toBe('1236x1648');
-
-    const kioskFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        ok: true,
-        host: 'kindle-usb',
-        frontlight: 0,
-        mode: 'kiosk',
-        updatedAt: '2026-12-12T20:01:00+08:00',
-      }),
-    );
-    const kiosk = await enterKindleKiosk({ light: 0, pushAfter: false }, kioskFetch);
-    expect(kiosk.mode).toBe('kiosk');
-
-    const restoreFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        ok: true,
-        host: 'kindle-usb',
-        mode: 'normal',
-        updatedAt: '2026-12-12T20:02:00+08:00',
-      }),
-    );
-    const restored = await restoreKindleNormal({ host: 'kindle-usb' }, restoreFetch);
-    expect(restored.mode).toBe('normal');
-
-    const lightFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        ok: true,
-        host: 'kindle-usb',
-        frontlight: 8,
-        updatedAt: '2026-12-12T20:03:00+08:00',
-      }),
-    );
-    const light = await setKindleFrontlight({ light: 8 }, lightFetch);
-    expect(light.frontlight).toBe(8);
-
-    const previewUrl = buildKindlePreviewUrl({
-      orientation: 'landscape-left',
-      hours: 24,
-      cacheBuster: 123,
-    });
-    expect(previewUrl).toBe('/api/render/kindle.png?preview=true&orientation=landscape-left&hours=24&t=123');
-
-    const pullStartFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        ok: true,
-        host: 'kindle-usb',
-        pullState: 'active',
-        serverUrls: ['http://192.168.50.10:3000'],
-        intervalSeconds: 30,
-        frontlight: 0,
-        maxCycles: 3,
-        remoteDir: '/mnt/us/weather-kiosk',
-        startedAt: '2026-12-12T20:04:00+08:00',
-      }),
-    );
-    const pullStart = await startKindlePullMode(
-      { serverUrls: ['http://192.168.50.10:3000'], intervalSeconds: 30, maxCycles: 3 },
-      pullStartFetch,
-    );
-    expect(pullStart.pullState).toBe('active');
-    expect(pullStartFetch).toHaveBeenCalledWith(
-      '/api/kindle/pull/start',
-      expect.objectContaining({ method: 'POST' }),
-    );
-
-    const pullStopFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse({
-        ok: true,
-        pullState: 'stopping',
-        immediateSshExecuted: false,
-        message: '已預約停止',
-        updatedAt: '2026-12-12T20:05:00+08:00',
-      }),
-    );
-    const pullStop = await stopKindlePullMode({ immediateSsh: false }, pullStopFetch);
-    expect(pullStop.pullState).toBe('stopping');
   });
 });

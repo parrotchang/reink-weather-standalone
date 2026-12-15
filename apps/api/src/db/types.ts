@@ -1,9 +1,5 @@
 import type {
   EventSource,
-  KindleOrientation,
-  KindlePullAction,
-  KindlePullState,
-  KindleRenderMode,
   LocationRef,
   NormalizedForecastSlot,
 } from '@weather/shared';
@@ -104,58 +100,4 @@ export interface UpdateProviderConfigInput {
   weight?: number;
   lastFetchedAt?: string | null;
   lastError?: string | null;
-}
-
-export interface UpdateKindleSettingsInput {
-  host?: string;
-  orientation?: KindleOrientation;
-  frontlight?: number;
-  hours?: number;
-  autoPushEnabled?: boolean;
-  autoPushIntervalMinutes?: number;
-  preventSleepOnPush?: boolean;
-  lastPushedAt?: string | null;
-  lastPushError?: string | null;
-  pullState?: KindlePullState;
-  pullServerUrls?: string[];
-  pullIntervalSeconds?: number;
-  pullNightSleepEnabled?: boolean;
-  pullNightStartHour?: number;
-  pullNightEndHour?: number;
-  pullShowFooterStatus?: boolean;
-  pullMaxFailures?: number;
-  pullStopOnUsbReplug?: boolean;
-}
-
-export interface RecordKindlePullHeartbeatInput {
-  heartbeatAt?: string;
-  batteryLevel?: number;
-  isCharging?: boolean;
-  usbOnline?: boolean;
-  mode?: KindleRenderMode;
-  cycleCount?: number;
-  wifiReconnectSeconds?: number;
-  expectedNextWakeAt?: string | null;
-  lastAction?: KindlePullAction;
-  nextPullState?: KindlePullState;
-  lastStopReason?: string | null;
-  lastStoppedAt?: string | null;
-}
-
-export interface RecordKindlePullStoppedInput {
-  stoppedAt?: string;
-  reason?: string;
-  batteryLevel?: number;
-  isCharging?: boolean;
-  usbOnline?: boolean;
-  cycleCount?: number;
-}
-
-export interface RecordKindlePullErrorInput {
-  recordedAt?: string;
-  error: string;
-  batteryLevel?: number;
-  isCharging?: boolean;
-  usbOnline?: boolean;
-  cycleCount?: number;
 }

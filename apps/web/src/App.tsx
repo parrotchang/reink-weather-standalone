@@ -37,8 +37,7 @@ import {
   type HealthState,
   type NavSection,
 } from './components/AdminLayout.js';
-import { IS_STANDALONE } from './standalone/flag.js';
-import { appTheme, einkTheme } from './theme.js';
+import { einkTheme } from './theme.js';
 import {
   dateTimeLocalToTaipeiIso,
   formatErrorMessage,
@@ -51,7 +50,6 @@ import {
   type ForecastState,
 } from './views/ForecastDashboardView.js';
 import { EinkDisplayView } from './views/EinkDisplayView.js';
-import { KindleDisplayView } from './views/KindleDisplayView.js';
 import { ProvidersView } from './views/ProvidersView.js';
 import { SettingsView } from './views/SettingsView.js';
 import {
@@ -376,7 +374,7 @@ export function App() {
   );
 
   return (
-    <ThemeProvider theme={IS_STANDALONE ? einkTheme : appTheme}>
+    <ThemeProvider theme={einkTheme}>
       <CssBaseline />
       <AdminLayout
         activeSection={activeSection}
@@ -444,12 +442,7 @@ export function App() {
           />
         )}
 
-        {activeSection === 'kindle' &&
-          (IS_STANDALONE ? (
-            <EinkDisplayView onNotify={showToast} />
-          ) : (
-            <KindleDisplayView onNotify={showToast} />
-          ))}
+        {activeSection === 'eink' && <EinkDisplayView onNotify={showToast} />}
 
         {activeSection === 'settings' && (
           <SettingsView onNotify={showToast} onSaved={() => void loadAll()} />

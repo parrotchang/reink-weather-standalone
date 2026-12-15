@@ -2,14 +2,12 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
-import { CwaProvider, OpenMeteoProvider } from '@weather/core';
+import { AccuWeatherProvider, CwaProvider, MetNorwayProvider, OpenMeteoProvider } from '@weather/core';
 import { createApp, resolveWebDistDir } from './app.js';
 import { createSynthesisEngineFromConfig, loadWeatherAppConfig } from './config.js';
 import { createWeatherDatabase } from './db/index.js';
 import { DatabaseMaintenanceService } from './services/database-maintenance.js';
 import { ForecastService } from './services/forecast-service.js';
-import { KindleController } from './services/kindle-controller.js';
-import { discoverSuggestedServerUrls } from './services/kindle-pull-schedule.js';
 
 function loadEnvIfPresent(): void {
   if (typeof process.loadEnvFile !== 'function') {
@@ -63,6 +61,8 @@ const providers = [
     model: appConfig.openMeteo.model,
     drizzleMaxMm: appConfig.openMeteo.drizzleMaxMm,
   }),
+  new AccuWeatherProvider({ apiKey: process.env.ACCUWEATHER_API_KEY ?? '' }),
+  new MetNorwayProvider({ contact: process.env.MET_NORWAY_CONTACT ?? '' }),
 ];
 const synthesisEngine = createSynthesisEngineFromConfig(appConfig);
 const forecastService = new ForecastService({
@@ -71,8 +71,6 @@ const forecastService = new ForecastService({
   synthesisEngine,
   smartDayFocus: appConfig.synthesis.smartDayFocus,
 });
-const kindleController = new KindleController({ db, forecastService });
-kindleController.startScheduler();
 const maintenanceService = new DatabaseMaintenanceService({
   db,
   scheduleEventRetentionDays: appConfig.maintenance.scheduleEventRetentionDays,
@@ -90,7 +88,6 @@ const app = createApp({
   providers,
   synthesisEngine,
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN),
-  kindleController,
   webDistDir,
 });
 
@@ -101,15 +98,13 @@ const server = serve(
     hostname,
   },
   (info) => {
-    const lanUrls = discoverSuggestedServerUrls(info.port);
-    const lanHint = lanUrls.length > 0 ? ` | LAN: ${lanUrls.join(', ')}` : '';
     const retentionHint =
       appConfig.maintenance.scheduleEventRetentionDays > 0
         ? `${appConfig.maintenance.scheduleEventRetentionDays}d`
         : 'disabled';
     const webHint = webDistDir ? `enabled (${webDistDir})` : 'disabled';
     console.log(
-      `[@weather/api] listening on http://localhost:${info.port} (bind: ${hostname}${lanHint}, db: ${db.path}, web: ${webHint}, manual event retention: ${retentionHint})`,
+      `[@weather/api] listening on http://localhost:${info.port} (bind: ${hostname}, db: ${db.path}, web: ${webHint}, manual event retention: ${retentionHint})`,
     );
   },
 );
@@ -117,7 +112,6 @@ const server = serve(
 function shutdown(signal: string): void {
   console.log(`[@weather/api] received ${signal}, shutting down...`);
   maintenanceService.stop();
-  kindleController.stopScheduler();
   server.close(() => {
     db.close();
     process.exit(0);

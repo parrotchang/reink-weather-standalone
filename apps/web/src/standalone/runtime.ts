@@ -1,5 +1,6 @@
 import {
   AccuWeatherProvider,
+  MetNorwayProvider,
   CwaProvider,
   OpenMeteoProvider,
   ACCUWEATHER_PROVIDER_ID,
@@ -14,7 +15,6 @@ import type { WeatherDatabase } from '../../../api/src/db/database.js';
 import { runMigrations } from '../../../api/src/db/migrations.js';
 import { DefaultLocationRepository } from '../../../api/src/db/repositories/default-location-repository.js';
 import { ForecastCacheRepository } from '../../../api/src/db/repositories/forecast-cache-repository.js';
-import { KindleSettingsRepository } from '../../../api/src/db/repositories/kindle-settings-repository.js';
 import { ProviderConfigRepository } from '../../../api/src/db/repositories/provider-config-repository.js';
 import { ScheduleEventRepository } from '../../../api/src/db/repositories/schedule-event-repository.js';
 import { DatabaseMaintenanceService } from '../../../api/src/services/database-maintenance.js';
@@ -48,7 +48,6 @@ function openWeatherDatabase(sqlite: BrowserSqlite, now: () => Date): WeatherDat
     scheduleEvents: new ScheduleEventRepository(raw, now),
     forecastCache: new ForecastCacheRepository(raw, now),
     providerConfigs: new ProviderConfigRepository(raw, now),
-    kindleSettings: new KindleSettingsRepository(raw, now),
     close() {
       sqlite.close();
     },
@@ -75,6 +74,10 @@ function buildProviders(settings: ProviderSettings, fetchFn: typeof fetch): Weat
       apiKey: settings.accuweatherApiKey,
       includeDaily: settings.accuweatherIncludeDaily,
       locationKeyStore: createAccuWeatherKeyStore(),
+      fetchFn,
+    }),
+    new MetNorwayProvider({
+      contact: settings.metNorwayContact,
       fetchFn,
     }),
   ];

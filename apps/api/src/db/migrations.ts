@@ -84,61 +84,10 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
     `,
   },
   {
-    version: 2,
-    name: '002_kindle_settings',
+    version: 4,
+    name: '004_drop_kindle_settings',
     sql: `
-      CREATE TABLE IF NOT EXISTS kindle_settings (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        host TEXT NOT NULL DEFAULT 'kindle-usb',
-        orientation TEXT NOT NULL DEFAULT 'landscape-right'
-          CHECK (orientation IN ('landscape-right', 'landscape-left', 'portrait')),
-        frontlight INTEGER NOT NULL DEFAULT 0 CHECK (frontlight >= 0 AND frontlight <= 24),
-        hours INTEGER NOT NULL DEFAULT 36 CHECK (hours > 0 AND hours <= 168),
-        auto_push_enabled INTEGER NOT NULL DEFAULT 0 CHECK (auto_push_enabled IN (0, 1)),
-        auto_push_interval_minutes INTEGER NOT NULL DEFAULT 15
-          CHECK (auto_push_interval_minutes >= 1 AND auto_push_interval_minutes <= 1440),
-        prevent_sleep_on_push INTEGER NOT NULL DEFAULT 0 CHECK (prevent_sleep_on_push IN (0, 1)),
-        last_pushed_at TEXT,
-        last_push_error TEXT,
-        updated_at TEXT NOT NULL
-      );
-    `,
-  },
-  {
-    version: 3,
-    name: '003_kindle_pull_mode',
-    sql: `
-      ALTER TABLE kindle_settings ADD COLUMN pull_state TEXT NOT NULL DEFAULT 'idle'
-        CHECK (pull_state IN ('idle', 'active', 'stopping'));
-      ALTER TABLE kindle_settings ADD COLUMN pull_server_urls_json TEXT NOT NULL DEFAULT '[]';
-      ALTER TABLE kindle_settings ADD COLUMN pull_interval_seconds INTEGER NOT NULL DEFAULT 1800
-        CHECK (pull_interval_seconds >= 15 AND pull_interval_seconds <= 86400);
-      ALTER TABLE kindle_settings ADD COLUMN pull_night_sleep_enabled INTEGER NOT NULL DEFAULT 1
-        CHECK (pull_night_sleep_enabled IN (0, 1));
-      ALTER TABLE kindle_settings ADD COLUMN pull_night_start_hour INTEGER NOT NULL DEFAULT 23
-        CHECK (pull_night_start_hour >= 0 AND pull_night_start_hour <= 23);
-      ALTER TABLE kindle_settings ADD COLUMN pull_night_end_hour INTEGER NOT NULL DEFAULT 7
-        CHECK (pull_night_end_hour >= 0 AND pull_night_end_hour <= 23);
-      ALTER TABLE kindle_settings ADD COLUMN pull_show_footer_status INTEGER NOT NULL DEFAULT 1
-        CHECK (pull_show_footer_status IN (0, 1));
-      ALTER TABLE kindle_settings ADD COLUMN pull_max_failures INTEGER NOT NULL DEFAULT 5
-        CHECK (pull_max_failures >= 1 AND pull_max_failures <= 20);
-      ALTER TABLE kindle_settings ADD COLUMN pull_stop_on_usb_replug INTEGER NOT NULL DEFAULT 1
-        CHECK (pull_stop_on_usb_replug IN (0, 1));
-      ALTER TABLE kindle_settings ADD COLUMN pull_last_heartbeat_at TEXT;
-      ALTER TABLE kindle_settings ADD COLUMN pull_battery_level INTEGER;
-      ALTER TABLE kindle_settings ADD COLUMN pull_is_charging INTEGER;
-      ALTER TABLE kindle_settings ADD COLUMN pull_usb_online INTEGER;
-      ALTER TABLE kindle_settings ADD COLUMN pull_last_mode TEXT;
-      ALTER TABLE kindle_settings ADD COLUMN pull_cycle_count INTEGER;
-      ALTER TABLE kindle_settings ADD COLUMN pull_wifi_reconnect_seconds INTEGER;
-      ALTER TABLE kindle_settings ADD COLUMN pull_expected_next_wake_at TEXT;
-      ALTER TABLE kindle_settings ADD COLUMN pull_last_action TEXT;
-      ALTER TABLE kindle_settings ADD COLUMN pull_consecutive_successes INTEGER NOT NULL DEFAULT 0;
-      ALTER TABLE kindle_settings ADD COLUMN pull_consecutive_failures INTEGER NOT NULL DEFAULT 0;
-      ALTER TABLE kindle_settings ADD COLUMN pull_last_error TEXT;
-      ALTER TABLE kindle_settings ADD COLUMN pull_last_stopped_at TEXT;
-      ALTER TABLE kindle_settings ADD COLUMN pull_last_stop_reason TEXT;
+      DROP TABLE IF EXISTS kindle_settings;
     `,
   },
 ];

@@ -91,7 +91,7 @@ describe('Web UI static serving', () => {
       expect(await assetRes.text()).toContain('console.log');
 
       // 4. SPA client-side route without extension falls back to index.html
-      const spaRes = await app.request('/kindle');
+      const spaRes = await app.request('/eink');
       expect(spaRes.status).toBe(200);
       expect(spaRes.headers.get('content-type')).toContain('text/html');
       expect(spaRes.headers.get('cache-control')).toBe('no-cache');
@@ -116,7 +116,7 @@ describe('Web UI static serving', () => {
       expect(api404Body.error.code).toBe('NOT_FOUND');
 
       // 8. Non-GET/HEAD requests on non-API routes return 404 JSON
-      const postRes = await app.request('/kindle', { method: 'POST' });
+      const postRes = await app.request('/eink', { method: 'POST' });
       expect(postRes.status).toBe(404);
       const postBody = (await postRes.json()) as { error: { code: string } };
       expect(postBody.error.code).toBe('NOT_FOUND');

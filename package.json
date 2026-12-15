@@ -19,11 +19,6 @@
     "clean": "pnpm -r clean",
     "verify:cwa": "pnpm --filter @weather/core... build && node --env-file-if-exists=.env packages/core/scripts/verify-cwa.mjs",
     "verify:open-meteo": "pnpm --filter @weather/core... build && node --env-file-if-exists=.env packages/core/scripts/verify-open-meteo.mjs",
-    "kindle:push": "node scripts/kindle.mjs push",
-    "kindle:watch": "node scripts/kindle.mjs watch",
-    "kindle:kiosk": "node scripts/kindle.mjs kiosk",
-    "kindle:restore": "node scripts/kindle.mjs restore",
-    "kindle:status": "node scripts/kindle.mjs status",
     "dev:standalone": "pnpm --filter @weather/web dev:standalone",
     "build:standalone": "pnpm --filter @weather/web build:standalone",
     "apk": "pnpm --filter @weather/mobile apk"

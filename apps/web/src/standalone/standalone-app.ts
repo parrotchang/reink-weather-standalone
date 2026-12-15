@@ -21,7 +21,7 @@ import {
 import { Hono } from 'hono';
 import type { WeatherDatabase } from '../../../api/src/db/database.js';
 import { ApiError, mapErrorToHttpResponse, parseJsonBody } from '../../../api/src/errors.js';
-import { renderKindleWeatherSvg } from '../../../api/src/render/kindle-svg.js';
+import { renderEinkWeatherSvg } from '../../../api/src/render/eink-svg.js';
 import type { ForecastService } from '../../../api/src/services/forecast-service.js';
 import {
   loadEinkSettings,
@@ -103,7 +103,7 @@ async function readPlainJson(request: Request): Promise<Record<string, unknown>>
 
 /**
  * 免伺服器版 REST API：與 apps/api 的路由契約相同（供既有 Web 前端直接使用），
- * 但移除了 Kindle SSH 控制 / PNG 渲染，改以 `/api/render/eink.svg` 與 `/api/*-settings` 取代。
+ * 但新增 `/api/render/eink.svg` 與 `/api/*-settings`（電子紙看板與 API 金鑰設定）。
  * 由 `installStandaloneApi()` 將 `fetch('/api/...')` 導向 `app.fetch`，完全在裝置內執行。
  */
 export function createStandaloneApp(deps: StandaloneAppDeps): Hono {
@@ -309,7 +309,7 @@ export function createStandaloneApp(deps: StandaloneAppDeps): Hono {
       signal: c.req.raw.signal,
     });
 
-    const rendered = renderKindleWeatherSvg(forecast, {
+    const rendered = renderEinkWeatherSvg(forecast, {
       orientation,
       preview: true,
       fontFamily: EINK_FONT_FAMILY,

@@ -11,19 +11,11 @@ import {
   CreateDefaultLocationRequestSchema,
   CreateScheduleEventRequestSchema,
   EventSourceSchema,
-  KindleFrontlightRequestSchema,
-  KindleKioskRequestSchema,
-  KindlePullReportRequestSchema,
-  KindlePullStartRequestSchema,
-  KindlePullStopRequestSchema,
-  KindlePushRequestSchema,
-  KindleRestoreRequestSchema,
   SummaryModeSchema,
   TAIWAN_COUNTIES,
   TAIWAN_LOCATIONS,
   TAIWAN_TOWNSHIPS,
   UpdateDefaultLocationRequestSchema,
-  UpdateKindleSettingsRequestSchema,
   UpdateProviderConfigRequestSchema,
   UpdateScheduleEventRequestSchema,
   findTaiwanCountyById,
@@ -32,29 +24,14 @@ import {
   findTaiwanTownshipsByCounty,
   type EventSource,
   type HealthResponse,
-  type KindleOrientation,
-  type KindleRenderMode,
   type LocationRef,
   type SummaryMode,
 } from '@weather/shared';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createWeatherDatabase, type WeatherDatabase } from './db/index.js';
-import {
-  ApiError,
-  mapErrorToHttpResponse,
-  parseJsonBody,
-  parseOptionalJsonBody,
-} from './errors.js';
-import {
-  renderKindleWeatherPng,
-  type KindleRenderFooterStatus,
-} from './render/index.js';
+import { ApiError, mapErrorToHttpResponse, parseJsonBody } from './errors.js';
 import { ForecastService } from './services/forecast-service.js';
-import {
-  KindleController,
-  type KindleControllerOptions,
-} from './services/kindle-controller.js';
 
 export interface CreateAppOptions {
   /** SQLite 資料庫實例；未提供時自動建立獨立 `:memory:` 資料庫 */
@@ -69,11 +46,6 @@ export interface CreateAppOptions {
   now?: () => Date;
   /** CORS 來源設定（設為 false 可停用；未指定時預設開放） */
   corsOrigin?: string | string[] | boolean;
-  /** 可注入自訂 Kindle 控制器或設定選項（便於離線 Mock 測試與排程啟用） */
-  kindleController?: KindleController;
-  kindle?: Omit<KindleControllerOptions, 'db' | 'forecastService' | 'now'> & {
-    enableScheduler?: boolean;
-  };
   /**
    * 可選：前端建置靜態檔目錄（例如 `apps/web/dist`）。
    * 指定且目錄內存在 `index.html` 時，由同一服務提供 Web 管理後台與 SPA fallback；
@@ -164,56 +136,6 @@ function parseOptionalSummaryMode(value: string | undefined): SummaryMode | unde
   return parsed.data;
 }
 
-function parseKindleOrientation(
-  value: string | undefined,
-  fallback: KindleOrientation,
-): KindleOrientation {
-  if (!value || value.trim() === '') {
-    return fallback;
-  }
-  const normalized = value.trim().toLowerCase();
-  if (normalized === 'landscape' || normalized === 'landscape-right') {
-    return 'landscape-right';
-  }
-  if (normalized === 'landscape-left') {
-    return 'landscape-left';
-  }
-  if (normalized === 'portrait') {
-    return 'portrait';
-  }
-  throw new ApiError(
-    400,
-    'INVALID_INPUT',
-    `Invalid Kindle orientation "${value}" (expected landscape-right, landscape-left, or portrait)`,
-  );
-}
-
-function parsePositiveHours(value: string | undefined): number | undefined {
-  if (!value || value.trim() === '') {
-    return undefined;
-  }
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 168) {
-    throw new ApiError(
-      400,
-      'INVALID_INPUT',
-      `Invalid hours "${value}" (expected a positive number up to 168)`,
-    );
-  }
-  return parsed;
-}
-
-function parseOptionalKindleMode(value: string | undefined): KindleRenderMode | undefined {
-  if (!value || value.trim() === '') {
-    return undefined;
-  }
-  const normalized = value.trim().toLowerCase();
-  if (normalized === 'pull' || normalized === 'push' || normalized === 'preview') {
-    return normalized;
-  }
-  return undefined;
-}
-
 function parseOptionalIntRange(
   value: string | undefined,
   min: number,
@@ -261,19 +183,6 @@ export function createApp(options: CreateAppOptions = {}): Hono {
     resolver: options.resolver,
     now,
   });
-
-  const kindleController =
-    options.kindleController ??
-    new KindleController({
-      db,
-      forecastService,
-      now,
-      ...(options.kindle ?? {}),
-    });
-
-  if (options.kindle?.enableScheduler) {
-    kindleController.startScheduler();
-  }
 
   const app = new Hono();
 
@@ -496,194 +405,6 @@ export function createApp(options: CreateAppOptions = {}): Hono {
     });
 
     return c.json(forecast);
-  });
-
-  // Kindle Paperwhite 5 電子紙 PNG 渲染端點
-  app.get('/api/render/kindle.png', async (c) => {
-    const savedSettings = kindleController.getSettings();
-    const startTime = c.req.query('startTime') || undefined;
-    const explicitEndTime = c.req.query('endTime') || undefined;
-    let endTime = explicitEndTime;
-    const explicitHours = parsePositiveHours(c.req.query('hours'));
-    const hours = explicitHours ?? (endTime === undefined ? savedSettings.hours : undefined);
-    const locationId = c.req.query('locationId') || undefined;
-    const refresh = parseRefreshFlag(c.req.query('refresh'));
-    const explicitSummaryMode = parseOptionalSummaryMode(c.req.query('summaryMode'));
-    const summaryMode: SummaryMode =
-      explicitSummaryMode ??
-      (startTime === undefined && explicitEndTime === undefined ? 'smart_day' : 'full_range');
-    const orientation = parseKindleOrientation(
-      c.req.query('orientation'),
-      savedSettings.orientation,
-    );
-    const preview = parseRefreshFlag(c.req.query('preview'));
-
-    const mode = parseOptionalKindleMode(
-      c.req.query('mode') ?? c.req.header('x-kindle-mode'),
-    );
-    const batteryLevel = parseOptionalIntRange(
-      c.req.query('battery') ?? c.req.header('x-kindle-battery'),
-      0,
-      100,
-    );
-    const isCharging = parseOptionalBoolParam(
-      c.req.query('charging') ?? c.req.header('x-kindle-charging'),
-    );
-    const usbOnline = parseOptionalBoolParam(
-      c.req.query('usb') ?? c.req.header('x-kindle-usb'),
-    );
-    const cycleCount = parseOptionalIntRange(
-      c.req.query('cycle') ?? c.req.header('x-kindle-cycle'),
-      0,
-      1_000_000,
-    );
-    const wifiReconnectSeconds = parseOptionalIntRange(
-      c.req.query('wifiSec') ?? c.req.header('x-kindle-wifi-seconds'),
-      0,
-      600,
-    );
-
-    const pullDirective =
-      mode === 'pull'
-        ? kindleController.handlePullRenderRequest({
-            batteryLevel,
-            isCharging,
-            usbOnline,
-            cycleCount,
-            wifiReconnectSeconds,
-          })
-        : undefined;
-
-    if (!endTime && hours !== undefined) {
-      const baseMs = startTime ? Date.parse(startTime) : now().getTime();
-      if (!Number.isNaN(baseMs)) {
-        endTime = new Date(baseMs + hours * 60 * 60 * 1000).toISOString();
-      }
-    }
-
-    const forecast = await forecastService.queryForecast({
-      startTime,
-      endTime,
-      locationId,
-      refresh,
-      summaryMode,
-      signal: c.req.raw.signal,
-    });
-
-    let deviceFooter: KindleRenderFooterStatus | undefined;
-    if (savedSettings.pullShowFooterStatus) {
-      if (pullDirective) {
-        deviceFooter = {
-          mode: 'pull',
-          pullState: pullDirective.action === 'stop' ? 'stopping' : 'active',
-          batteryLevel,
-          isCharging,
-          nextWakeAt: pullDirective.expectedNextWakeAt,
-          nextRefreshSeconds: pullDirective.nextRefreshSeconds,
-          cycleCount,
-        };
-      } else if (mode === 'push') {
-        deviceFooter = {
-          mode: 'push',
-          batteryLevel,
-          isCharging,
-        };
-      } else if (preview && savedSettings.pullState !== 'idle') {
-        deviceFooter = {
-          mode: 'preview',
-          pullState: savedSettings.pullState,
-          batteryLevel: savedSettings.pullHeartbeat.batteryLevel,
-          isCharging: savedSettings.pullHeartbeat.isCharging,
-          nextWakeAt: savedSettings.pullHeartbeat.expectedNextWakeAt,
-          nextRefreshSeconds: savedSettings.pullIntervalSeconds,
-        };
-      }
-    }
-
-    const rendered = renderKindleWeatherPng(forecast, {
-      ...(options.kindle?.renderPngOptions ?? {}),
-      orientation,
-      preview,
-      ...(deviceFooter !== undefined ? { deviceFooter } : {}),
-    });
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'image/png',
-      'Content-Length': String(rendered.png.byteLength),
-      'Cache-Control': 'no-store',
-      'X-Kindle-Orientation': rendered.orientation,
-      'X-Kindle-Dimensions': `${rendered.width}x${rendered.height}`,
-      'X-Forecast-Generated-At': forecast.generatedAt,
-    };
-
-    if (pullDirective) {
-      headers['X-Kindle-Pull-Action'] = pullDirective.action;
-      headers['X-Next-Refresh-Seconds'] = String(pullDirective.nextRefreshSeconds);
-      headers['X-Kindle-Next-Wake-At'] = pullDirective.expectedNextWakeAt;
-    }
-
-    return new Response(new Uint8Array(rendered.png), {
-      status: 200,
-      headers,
-    });
-  });
-
-  // Kindle 遠端控制與設定端點
-  app.get('/api/kindle/settings', (c) => {
-    return c.json(kindleController.getSettings());
-  });
-
-  app.patch('/api/kindle/settings', async (c) => {
-    const body = await parseJsonBody(c, UpdateKindleSettingsRequestSchema);
-    return c.json(kindleController.updateSettings(body));
-  });
-
-  app.get('/api/kindle/status', async (c) => {
-    const host = c.req.query('host') || undefined;
-    const status = await kindleController.getStatus(host);
-    return c.json(status);
-  });
-
-  app.post('/api/kindle/push', async (c) => {
-    const body = await parseOptionalJsonBody(c, KindlePushRequestSchema);
-    const result = await kindleController.push(body, c.req.raw.signal);
-    return c.json(result);
-  });
-
-  app.post('/api/kindle/kiosk', async (c) => {
-    const body = await parseOptionalJsonBody(c, KindleKioskRequestSchema);
-    const result = await kindleController.enterKiosk(body, c.req.raw.signal);
-    return c.json(result);
-  });
-
-  app.post('/api/kindle/restore', async (c) => {
-    const body = await parseOptionalJsonBody(c, KindleRestoreRequestSchema);
-    const result = await kindleController.restore(body);
-    return c.json(result);
-  });
-
-  app.patch('/api/kindle/light', async (c) => {
-    const body = await parseJsonBody(c, KindleFrontlightRequestSchema);
-    const result = await kindleController.setFrontlight(body);
-    return c.json(result);
-  });
-
-  app.post('/api/kindle/pull/start', async (c) => {
-    const body = await parseOptionalJsonBody(c, KindlePullStartRequestSchema);
-    const result = await kindleController.startPullMode(body);
-    return c.json(result);
-  });
-
-  app.post('/api/kindle/pull/stop', async (c) => {
-    const body = await parseOptionalJsonBody(c, KindlePullStopRequestSchema);
-    const result = await kindleController.stopPullMode(body);
-    return c.json(result);
-  });
-
-  app.post('/api/kindle/pull/report', async (c) => {
-    const body = await parseJsonBody(c, KindlePullReportRequestSchema);
-    const result = kindleController.recordPullReport(body);
-    return c.json(result);
   });
 
   const resolvedWebDistDir = options.webDistDir ? resolve(options.webDistDir) : undefined;
