@@ -33,3 +33,4 @@ jobs:
           name: reink-weather-apk
           path: apps/mobile/dist-apk/*.apk
           if-no-files-found: error
+
