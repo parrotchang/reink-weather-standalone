@@ -1,4 +1,7 @@
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
@@ -7,29 +10,23 @@ import {
   Chip,
   Divider,
   Grid,
+  IconButton,
   LinearProgress,
   Paper,
   Skeleton,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CloudSyncIcon from '@mui/icons-material/CloudSync';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import TableRowsIcon from '@mui/icons-material/TableRows';
 import UmbrellaIcon from '@mui/icons-material/Umbrella';
-import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 import WbSunnyIcon from '@mui/icons-material/WbSunny';
 import type {
   DefaultLocation,
@@ -38,7 +35,7 @@ import type {
   SynthesizedForecastSegment,
   SynthesizedForecastSummaryFocus,
 } from '@weather/shared';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { LocationSelector } from '../components/LocationSelector.js';
 import { WeatherConditionIcon } from '../components/WeatherConditionIcon.js';
 import {
@@ -150,78 +147,65 @@ function isSegmentInSmartFocus(
   return segEndMs > focusStartMs && segStartMs < focusEndMs;
 }
 
-function SegmentTimelineCards({
-  segments,
+
+/** 單一時段卡片（輪播中的一頁） */
+function SegmentCard({
+  seg,
   summaryFocus,
 }: {
-  segments: readonly SynthesizedForecastSegment[];
+  seg: SynthesizedForecastSegment;
   summaryFocus?: SynthesizedForecastSummaryFocus;
 }) {
+  const conf = CONFIDENCE_META[seg.confidence];
+  const inSummary = isSegmentInSmartFocus(seg, summaryFocus);
+  const multi = seg.sourceDetails && seg.sourceDetails.length > 1;
   return (
-    <Stack spacing={1.5}>
-      {segments.map((seg) => {
-        const conf = CONFIDENCE_META[seg.confidence];
-        const inSummary = isSegmentInSmartFocus(seg, summaryFocus);
-        return (
-          <Paper
-            key={`${seg.location.id}-${seg.startTime}-${seg.endTime}-${seg.sourceType}`}
-            variant="outlined"
-            sx={{
-              p: 2,
-              borderRadius: 2.5,
-              borderLeftWidth: 4,
-              borderLeftColor: seg.sourceType === 'schedule' ? 'secondary.main' : 'primary.main',
-              ...(inSummary ? {} : { opacity: 0.78 }),
-            }}
-          >
-            <Grid container spacing={2} sx={{ alignItems: 'center' }}>
-              <Grid size={{ xs: 12, md: 4 }}>
-                <Typography variant="subtitle2" color="text.secondary">
-                  {formatShortTaipeiRange(seg.startTime, seg.endTime)}
-                </Typography>
-                <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 0.5 }}>
-                  <Typography variant="subtitle1">{seg.location.name}</Typography>
-                  {seg.sourceType === 'schedule' ? (
-                    <Chip
-                      icon={<EventNoteIcon />}
-                      label={seg.matchedEventTitle ? `行程：${seg.matchedEventTitle}` : '行程地區'}
-                      size="small"
-                      color="secondary"
-                      variant="outlined"
-                    />
-                  ) : (
-                    <Chip
-                      icon={<LocationOnIcon />}
-                      label="預設地區"
-                      size="small"
-                      variant="outlined"
-                    />
-                  )}
-                  {!inSummary && (
-                    <Chip label="未計入主摘要" size="small" variant="outlined" color="default" />
-                  )}
-                </Stack>
-              </Grid>
+    <Card
+      variant="outlined"
+      sx={{
+        borderLeftWidth: 4,
+        borderLeftColor: seg.sourceType === 'schedule' ? 'secondary.main' : 'primary.main',
+        ...(inSummary ? {} : { opacity: 0.85 }),
+      }}
+    >
+      <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+        <Stack spacing={2}>
+          <Box>
+            <Typography variant="h6">{formatShortTaipeiRange(seg.startTime, seg.endTime)}</Typography>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 0.5 }}>
+              <Typography variant="subtitle1">{seg.location.name}</Typography>
+              {seg.sourceType === 'schedule' ? (
+                <Chip
+                  icon={<EventNoteIcon />}
+                  label={seg.matchedEventTitle ? `行程：${seg.matchedEventTitle}` : '行程地區'}
+                  size="small"
+                  color="secondary"
+                  variant="outlined"
+                />
+              ) : (
+                <Chip icon={<LocationOnIcon />} label="預設地區" size="small" variant="outlined" />
+              )}
+              {!inSummary && <Chip label="未計入主摘要" size="small" variant="outlined" />}
+            </Stack>
+          </Box>
 
-              <Grid size={{ xs: 6, sm: 4, md: 3 }}>
-                <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                  <WeatherConditionIcon condition={seg.condition} sx={{ fontSize: 30 }} />
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {CONDITION_LABELS[seg.condition]}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {seg.weatherText}
-                    </Typography>
-                  </Box>
-                </Stack>
-              </Grid>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <WeatherConditionIcon condition={seg.condition} sx={{ fontSize: 44 }} />
+            <Box>
+              <Typography variant="h6">{CONDITION_LABELS[seg.condition]}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {seg.weatherText}
+              </Typography>
+            </Box>
+          </Stack>
 
-              <Grid size={{ xs: 6, sm: 4, md: 2 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 6 }}>
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                <Typography variant="caption" color="text.secondary">
                   溫度
                 </Typography>
-                <Typography variant="h6" sx={{ lineHeight: 1.2 }}>
+                <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
                   {formatTempRange(seg.temperature.minC, seg.temperature.maxC)}
                 </Typography>
                 {seg.temperature.apparentC !== undefined && (
@@ -235,29 +219,28 @@ function SegmentTimelineCards({
                     color={seg.confidence === 'low' ? 'error.main' : 'warning.dark'}
                     sx={{ display: 'block' }}
                   >
-                    {seg.sourceDetails && seg.sourceDetails.length > 1
-                      ? formatSourceTempComparison(seg.sourceDetails)
+                    {multi
+                      ? formatSourceTempComparison(seg.sourceDetails!)
                       : `分歧 ${seg.temperature.spreadMinMaxC[0]}–${seg.temperature.spreadMinMaxC[1]}°C`}
                   </Typography>
                 )}
-              </Grid>
-
-              <Grid size={{ xs: 12, sm: 4, md: 3 }}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="caption" color="text.secondary">
-                    降雨機率
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    {seg.precipitation.probability}%
-                  </Typography>
-                </Stack>
+              </Paper>
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                <Typography variant="caption" color="text.secondary">
+                  降雨機率
+                </Typography>
+                <Typography variant="h5" sx={{ lineHeight: 1.2 }}>
+                  {seg.precipitation.probability}%
+                </Typography>
                 <LinearProgress
                   variant="determinate"
                   value={seg.precipitation.probability}
                   color={getRainBarColor(seg.precipitation.probability)}
                   sx={{ height: 6, borderRadius: 3, my: 0.75 }}
                 />
-                {seg.sourceDetails && seg.sourceDetails.length > 1 ? (
+                {multi ? (
                   <Typography
                     variant="caption"
                     color={
@@ -267,33 +250,367 @@ function SegmentTimelineCards({
                           ? 'warning.dark'
                           : 'text.secondary'
                     }
-                    sx={{ display: 'block', mb: 0.5, fontWeight: seg.confidence === 'low' ? 600 : 400 }}
+                    sx={{ display: 'block' }}
                   >
-                    {formatSourceRainComparison(seg.sourceDetails)}
+                    {formatSourceRainComparison(seg.sourceDetails!)}
                   </Typography>
                 ) : (
                   seg.precipitation.probabilitySpread && (
-                    <Typography variant="caption" color="warning.dark" sx={{ display: 'block', mb: 0.5 }}>
+                    <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
                       來源分歧：{seg.precipitation.probabilitySpread[0]}–
                       {seg.precipitation.probabilitySpread[1]}%
                     </Typography>
                   )
                 )}
-                <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                  <Chip
-                    label={seg.sources.map(getProviderShortName).join(' · ')}
-                    size="small"
-                    variant="outlined"
-                  />
-                  <Chip label={conf.label} size="small" color={conf.color} variant="outlined" />
-                </Stack>
-              </Grid>
+              </Paper>
             </Grid>
-          </Paper>
-        );
-      })}
+          </Grid>
+
+          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Chip label={seg.sources.map(getProviderShortName).join(' · ')} size="small" variant="outlined" />
+            <Chip label={conf.label} size="small" color={conf.color} variant="outlined" />
+          </Stack>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * 左右滑動的卡片輪播（CSS scroll-snap）：手指滑動、按鈕、鍵盤 ←/→ 皆可切換。
+ * 不使用動畫（電子紙友善）。
+ */
+function SwipeCarousel({
+  items,
+  labels,
+  resetKey,
+}: {
+  items: readonly ReactNode[];
+  labels: readonly string[];
+  resetKey: string;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = useState(0);
+  const count = items.length;
+
+  const goTo = useCallback(
+    (next: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const clamped = Math.min(Math.max(next, 0), count - 1);
+      track.scrollTo({ left: clamped * track.clientWidth, behavior: 'auto' });
+      setIndex(clamped);
+    },
+    [count],
+  );
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (track) track.scrollTo({ left: 0, behavior: 'auto' });
+    setIndex(0);
+  }, [resetKey]);
+
+  const onScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth === 0) return;
+    const next = Math.round(track.scrollLeft / track.clientWidth);
+    setIndex((prev) => (prev === next ? prev : Math.min(Math.max(next, 0), count - 1)));
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goTo(index - 1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goTo(index + 1);
+    }
+  };
+
+  return (
+    <Stack spacing={1.5}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <IconButton aria-label="上一張" onClick={() => goTo(index - 1)} disabled={index === 0}>
+          <ChevronLeftIcon />
+        </IconButton>
+        <Box sx={{ textAlign: 'center', minWidth: 0 }}>
+          <Typography variant="subtitle2" noWrap>
+            {labels[index] ?? ''}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {index + 1} / {count} · 左右滑動切換
+          </Typography>
+        </Box>
+        <IconButton aria-label="下一張" onClick={() => goTo(index + 1)} disabled={index >= count - 1}>
+          <ChevronRightIcon />
+        </IconButton>
+      </Stack>
+
+      <Box
+        ref={trackRef}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onScroll={onScroll}
+        role="group"
+        aria-roledescription="carousel"
+        sx={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          overflowX: 'auto',
+          scrollSnapType: 'x mandatory',
+          overscrollBehaviorX: 'contain',
+          WebkitOverflowScrolling: 'touch',
+          scrollbarWidth: 'none',
+          '&::-webkit-scrollbar': { display: 'none' },
+          outline: 'none',
+          gap: 0,
+        }}
+      >
+        {items.map((item, i) => (
+          <Box
+            key={i}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} / ${count}`}
+            sx={{
+              flex: '0 0 100%',
+              minWidth: 0,
+              boxSizing: 'border-box',
+              scrollSnapAlign: 'start',
+              scrollSnapStop: 'always',
+              px: 0.25,
+            }}
+          >
+            {item}
+          </Box>
+        ))}
+      </Box>
+
+      {count <= 12 && (
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'center' }}>
+          {items.map((_, i) => (
+            <Box
+              key={i}
+              onClick={() => goTo(i)}
+              aria-label={`第 ${i + 1} 張`}
+              sx={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                cursor: 'pointer',
+                border: '1px solid',
+                borderColor: 'text.primary',
+                bgcolor: i === index ? 'text.primary' : 'transparent',
+              }}
+            />
+          ))}
+        </Stack>
+      )}
     </Stack>
   );
+}
+
+
+function LoadedForecast({ data }: { data: SynthesizedForecastResponse }) {
+  const summaryCard = (
+        <Card
+          sx={{
+            background:
+              'linear-gradient(135deg, rgba(224,242,254,0.65) 0%, rgba(255,255,255,1) 60%, rgba(240,253,250,0.65) 100%)',
+          }}
+        >
+          <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+            <Stack spacing={2.5}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={2}
+                sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
+              >
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                  <WeatherConditionIcon
+                    condition={data.summary.primaryCondition}
+                    sx={{ fontSize: 44 }}
+                  />
+                  <Box>
+                    <Typography variant="overline" color="primary.dark" sx={{ fontWeight: 700 }}>
+                      {data.summary.focus?.mode === 'smart_day'
+                        ? `${data.summary.focus.label} · ${formatFocusTimeSpan(
+                            data.summary.focus.startTime,
+                            data.summary.focus.endTime,
+                          )}`
+                        : 'API-first 綜合摘要'}
+                    </Typography>
+                    <Typography variant="h5">{data.summary.headline}</Typography>
+                  </Box>
+                </Stack>
+
+                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                  {data.summary.focus?.mode === 'smart_day' && (
+                    <Chip
+                      label={`${data.summary.focus.label}（${formatFocusTimeSpan(
+                        data.summary.focus.startTime,
+                        data.summary.focus.endTime,
+                      )}）`}
+                      color={
+                        data.summary.focus.targetDay === 'tomorrow'
+                          ? 'secondary'
+                          : 'primary'
+                      }
+                    />
+                  )}
+                  {data.summary.focus?.excludedOvernight && (
+                    <Chip label="已排除無行程深夜 00–06" size="small" variant="outlined" />
+                  )}
+                  <Chip
+                    label={`解析模式：${RESOLVED_BY_LABELS[data.resolvedBy]}`}
+                    color={data.resolvedBy === 'default' ? 'primary' : 'secondary'}
+                    variant="outlined"
+                  />
+                  {data.summary.confidence && (
+                    <Chip
+                      label={CONFIDENCE_META[data.summary.confidence].label}
+                      color={CONFIDENCE_META[data.summary.confidence].color}
+                      variant="outlined"
+                    />
+                  )}
+                  {data.summary.hasDivergence && (
+                    <Chip label="來源分歧" color="warning" />
+                  )}
+                </Stack>
+              </Stack>
+
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 6, md: 3 }}>
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      溫度區間
+                    </Typography>
+                    <Typography variant="h5" sx={{ mt: 0.5 }}>
+                      {formatTempRange(
+                        data.summary.tempMinC,
+                        data.summary.tempMaxC,
+                      )}
+                    </Typography>
+                    {(() => {
+                      const apparentLabel = formatApparentTempRange(
+                        data.summary.apparentTempMinC,
+                        data.summary.apparentTempMaxC,
+                      );
+                      return apparentLabel ? (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: 'block', mt: 0.25 }}
+                        >
+                          {apparentLabel}
+                        </Typography>
+                      ) : null;
+                    })()}
+                  </Paper>
+                </Grid>
+
+                <Grid size={{ xs: 6, md: 3 }}>
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      最高降雨機率
+                    </Typography>
+                    <Typography variant="h5" sx={{ mt: 0.5 }}>
+                      {data.summary.maxRainProbability}%
+                    </Typography>
+                    <LinearProgress
+                      variant="determinate"
+                      value={data.summary.maxRainProbability}
+                      color={getRainBarColor(data.summary.maxRainProbability)}
+                      sx={{ mt: 1, height: 6, borderRadius: 3 }}
+                    />
+                  </Paper>
+                </Grid>
+
+                <Grid size={{ xs: 6, md: 3 }}>
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      主要天氣現象
+                    </Typography>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
+                      <WeatherConditionIcon
+                        condition={data.summary.primaryCondition}
+                        fontSize="small"
+                      />
+                      <Typography variant="h6">
+                        {CONDITION_LABELS[data.summary.primaryCondition]}
+                      </Typography>
+                    </Stack>
+                  </Paper>
+                </Grid>
+
+                <Grid size={{ xs: 6, md: 3 }}>
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      涵蓋地區
+                    </Typography>
+                    <Typography variant="h6" sx={{ mt: 0.5 }}>
+                      {data.summary.locationLabel}
+                    </Typography>
+                  </Paper>
+                </Grid>
+              </Grid>
+
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                <Chip
+                  icon={
+                    data.summary.umbrellaRecommended ? <UmbrellaIcon /> : <WbSunnyIcon />
+                  }
+                  label={
+                    data.summary.umbrellaRecommended ? '建議攜帶雨具' : '暫不需帶傘'
+                  }
+                  color={data.summary.umbrellaRecommended ? 'info' : 'success'}
+                />
+                {data.summary.advisories.map((advisory) => (
+                  <Chip
+                    key={advisory}
+                    label={advisory}
+                    color="warning"
+                    variant="outlined"
+                  />
+                ))}
+              </Stack>
+
+              <Typography variant="caption" color="text.secondary">
+                {data.summary.focus?.mode === 'smart_day'
+                  ? `摘要聚焦：${data.summary.focus.label}（${formatFocusTimeSpan(
+                      data.summary.focus.startTime,
+                      data.summary.focus.endTime,
+                    )}） ｜ 明細區間：`
+                  : '預報區間：'}
+                {formatShortTaipeiRange(
+                  data.dateRange.start,
+                  data.dateRange.end,
+                )}
+                {' ｜ '}產生時間：{formatTaipeiDateTime(data.generatedAt)}
+              </Typography>
+            </Stack>
+          </CardContent>
+        </Card>
+  );
+
+  const items: ReactNode[] = [
+    summaryCard,
+    ...data.segments.map((seg) => (
+      <SegmentCard
+        key={`${seg.location.id}-${seg.startTime}-${seg.endTime}-${seg.sourceType}`}
+        seg={seg}
+        summaryFocus={data.summary.focus}
+      />
+    )),
+  ];
+  const labels = [
+    '綜合摘要',
+    ...data.segments.map(
+      (seg) => `${formatShortTaipeiRange(seg.startTime, seg.endTime)} · ${seg.location.name}`,
+    ),
+  ];
+
+  return <SwipeCarousel items={items} labels={labels} resetKey={data.generatedAt} />;
 }
 
 export function ForecastDashboardView({
@@ -307,7 +624,6 @@ export function ForecastDashboardView({
   onLoadForecast,
   onNavigateLocations,
 }: ForecastDashboardViewProps) {
-  const [viewMode, setViewMode] = useState<'timeline' | 'table'>('timeline');
   const [rangeError, setRangeError] = useState<string | null>(null);
 
   const activeOverrideId = filter.townshipId || filter.countyId;
@@ -352,9 +668,18 @@ export function ForecastDashboardView({
 
   return (
     <Stack spacing={3}>
-      {/* 查詢控制列 */}
-      <Card>
-        <CardContent>
+      {/* 查詢控制列（預設收合，縮短頁面） */}
+      <Accordion defaultExpanded={false} disableGutters>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <Box>
+            <Typography variant="subtitle1">查詢條件與區域覆寫</Typography>
+            <Typography variant="caption" color="text.secondary">
+              {activeOverrideId ? `覆寫：${activeOverrideId}` : '自動（預設地區＋行程）'}
+              {filter.startLocal || filter.endLocal ? ' · 自訂時間區間' : ' · 自動聚焦今日／明日'}
+            </Typography>
+          </Box>
+        </AccordionSummary>
+        <AccordionDetails>
           <Stack spacing={2}>
             <Stack
               direction={{ xs: 'column', md: 'row' }}
@@ -471,8 +796,8 @@ export function ForecastDashboardView({
               )}
             </Stack>
           </Stack>
-        </CardContent>
-      </Card>
+        </AccordionDetails>
+      </Accordion>
 
       {/* 載入／空值／錯誤狀態 */}
       {forecast.kind === 'loading' && (
@@ -510,371 +835,8 @@ export function ForecastDashboardView({
         <Alert severity="error">無法取得綜合預報：{forecast.message}</Alert>
       )}
 
-      {/* 綜合摘要與分時段明細 */}
-      {forecast.kind === 'loaded' && (
-        <>
-          <Card
-            sx={{
-              background:
-                'linear-gradient(135deg, rgba(224,242,254,0.65) 0%, rgba(255,255,255,1) 60%, rgba(240,253,250,0.65) 100%)',
-            }}
-          >
-            <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
-              <Stack spacing={2.5}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  spacing={2}
-                  sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
-                >
-                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                    <WeatherConditionIcon
-                      condition={forecast.data.summary.primaryCondition}
-                      sx={{ fontSize: 44 }}
-                    />
-                    <Box>
-                      <Typography variant="overline" color="primary.dark" sx={{ fontWeight: 700 }}>
-                        {forecast.data.summary.focus?.mode === 'smart_day'
-                          ? `${forecast.data.summary.focus.label} · ${formatFocusTimeSpan(
-                              forecast.data.summary.focus.startTime,
-                              forecast.data.summary.focus.endTime,
-                            )}`
-                          : 'API-first 綜合摘要'}
-                      </Typography>
-                      <Typography variant="h5">{forecast.data.summary.headline}</Typography>
-                    </Box>
-                  </Stack>
 
-                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                    {forecast.data.summary.focus?.mode === 'smart_day' && (
-                      <Chip
-                        label={`${forecast.data.summary.focus.label}（${formatFocusTimeSpan(
-                          forecast.data.summary.focus.startTime,
-                          forecast.data.summary.focus.endTime,
-                        )}）`}
-                        color={
-                          forecast.data.summary.focus.targetDay === 'tomorrow'
-                            ? 'secondary'
-                            : 'primary'
-                        }
-                      />
-                    )}
-                    {forecast.data.summary.focus?.excludedOvernight && (
-                      <Chip label="已排除無行程深夜 00–06" size="small" variant="outlined" />
-                    )}
-                    <Chip
-                      label={`解析模式：${RESOLVED_BY_LABELS[forecast.data.resolvedBy]}`}
-                      color={forecast.data.resolvedBy === 'default' ? 'primary' : 'secondary'}
-                      variant="outlined"
-                    />
-                    {forecast.data.summary.confidence && (
-                      <Chip
-                        label={CONFIDENCE_META[forecast.data.summary.confidence].label}
-                        color={CONFIDENCE_META[forecast.data.summary.confidence].color}
-                        variant="outlined"
-                      />
-                    )}
-                    {forecast.data.summary.hasDivergence && (
-                      <Chip label="來源分歧" color="warning" />
-                    )}
-                  </Stack>
-                </Stack>
-
-                <Grid container spacing={2}>
-                  <Grid size={{ xs: 6, md: 3 }}>
-                    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
-                      <Typography variant="caption" color="text.secondary">
-                        溫度區間
-                      </Typography>
-                      <Typography variant="h5" sx={{ mt: 0.5 }}>
-                        {formatTempRange(
-                          forecast.data.summary.tempMinC,
-                          forecast.data.summary.tempMaxC,
-                        )}
-                      </Typography>
-                      {(() => {
-                        const apparentLabel = formatApparentTempRange(
-                          forecast.data.summary.apparentTempMinC,
-                          forecast.data.summary.apparentTempMaxC,
-                        );
-                        return apparentLabel ? (
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            sx={{ display: 'block', mt: 0.25 }}
-                          >
-                            {apparentLabel}
-                          </Typography>
-                        ) : null;
-                      })()}
-                    </Paper>
-                  </Grid>
-
-                  <Grid size={{ xs: 6, md: 3 }}>
-                    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
-                      <Typography variant="caption" color="text.secondary">
-                        最高降雨機率
-                      </Typography>
-                      <Typography variant="h5" sx={{ mt: 0.5 }}>
-                        {forecast.data.summary.maxRainProbability}%
-                      </Typography>
-                      <LinearProgress
-                        variant="determinate"
-                        value={forecast.data.summary.maxRainProbability}
-                        color={getRainBarColor(forecast.data.summary.maxRainProbability)}
-                        sx={{ mt: 1, height: 6, borderRadius: 3 }}
-                      />
-                    </Paper>
-                  </Grid>
-
-                  <Grid size={{ xs: 6, md: 3 }}>
-                    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
-                      <Typography variant="caption" color="text.secondary">
-                        主要天氣現象
-                      </Typography>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
-                        <WeatherConditionIcon
-                          condition={forecast.data.summary.primaryCondition}
-                          fontSize="small"
-                        />
-                        <Typography variant="h6">
-                          {CONDITION_LABELS[forecast.data.summary.primaryCondition]}
-                        </Typography>
-                      </Stack>
-                    </Paper>
-                  </Grid>
-
-                  <Grid size={{ xs: 6, md: 3 }}>
-                    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, height: '100%' }}>
-                      <Typography variant="caption" color="text.secondary">
-                        涵蓋地區
-                      </Typography>
-                      <Typography variant="h6" sx={{ mt: 0.5 }}>
-                        {forecast.data.summary.locationLabel}
-                      </Typography>
-                    </Paper>
-                  </Grid>
-                </Grid>
-
-                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                  <Chip
-                    icon={
-                      forecast.data.summary.umbrellaRecommended ? <UmbrellaIcon /> : <WbSunnyIcon />
-                    }
-                    label={
-                      forecast.data.summary.umbrellaRecommended ? '建議攜帶雨具' : '暫不需帶傘'
-                    }
-                    color={forecast.data.summary.umbrellaRecommended ? 'info' : 'success'}
-                  />
-                  {forecast.data.summary.advisories.map((advisory) => (
-                    <Chip
-                      key={advisory}
-                      label={advisory}
-                      color="warning"
-                      variant="outlined"
-                    />
-                  ))}
-                </Stack>
-
-                <Typography variant="caption" color="text.secondary">
-                  {forecast.data.summary.focus?.mode === 'smart_day'
-                    ? `摘要聚焦：${forecast.data.summary.focus.label}（${formatFocusTimeSpan(
-                        forecast.data.summary.focus.startTime,
-                        forecast.data.summary.focus.endTime,
-                      )}） ｜ 明細區間：`
-                    : '預報區間：'}
-                  {formatShortTaipeiRange(
-                    forecast.data.dateRange.start,
-                    forecast.data.dateRange.end,
-                  )}
-                  {' ｜ '}產生時間：{formatTaipeiDateTime(forecast.data.generatedAt)}
-                </Typography>
-              </Stack>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent>
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={1.5}
-                sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 2 }}
-              >
-                <Box>
-                  <Typography variant="subtitle1">
-                    分時段明細（共 {forecast.data.segments.length} 個區段）
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    標示各時段解析來源（行程／預設）、多來源分歧區間與綜合信心度。
-                  </Typography>
-                </Box>
-
-                <ToggleButtonGroup
-                  size="small"
-                  exclusive
-                  value={viewMode}
-                  onChange={(_, next: 'timeline' | 'table' | null) => {
-                    if (next) setViewMode(next);
-                  }}
-                  aria-label="明細顯示模式"
-                >
-                  <ToggleButton value="timeline" aria-label="時間軸卡片">
-                    <ViewAgendaIcon fontSize="small" sx={{ mr: 0.5 }} />
-                    時間軸
-                  </ToggleButton>
-                  <ToggleButton value="table" aria-label="明細表格">
-                    <TableRowsIcon fontSize="small" sx={{ mr: 0.5 }} />
-                    表格
-                  </ToggleButton>
-                </ToggleButtonGroup>
-              </Stack>
-
-              {viewMode === 'timeline' ? (
-                <SegmentTimelineCards
-                  segments={forecast.data.segments}
-                  summaryFocus={forecast.data.summary.focus}
-                />
-              ) : (
-                <TableContainer component={Paper} variant="outlined">
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>時段</TableCell>
-                        <TableCell>地區與解析來源</TableCell>
-                        <TableCell>天氣</TableCell>
-                        <TableCell>溫度</TableCell>
-                        <TableCell>降雨機率</TableCell>
-                        <TableCell>資料源與信心度</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {forecast.data.segments.map((seg) => {
-                        const conf = CONFIDENCE_META[seg.confidence];
-                        return (
-                          <TableRow
-                            key={`${seg.location.id}-${seg.startTime}-${seg.endTime}-${seg.sourceType}`}
-                            hover
-                          >
-                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                              {formatShortTaipeiRange(seg.startTime, seg.endTime)}
-                            </TableCell>
-                            <TableCell>
-                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                                {seg.location.name}
-                              </Typography>
-                              <Box sx={{ mt: 0.5 }}>
-                                {seg.sourceType === 'schedule' ? (
-                                  <Chip
-                                    label={
-                                      seg.matchedEventTitle
-                                        ? `行程：${seg.matchedEventTitle}`
-                                        : '行程地區'
-                                    }
-                                    size="small"
-                                    color="secondary"
-                                    variant="outlined"
-                                  />
-                                ) : (
-                                  <Chip label="預設地區" size="small" variant="outlined" />
-                                )}
-                              </Box>
-                            </TableCell>
-                            <TableCell>
-                              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                                <WeatherConditionIcon condition={seg.condition} fontSize="small" />
-                                <Box>
-                                  <Typography variant="body2">
-                                    {CONDITION_LABELS[seg.condition]}
-                                  </Typography>
-                                  <Typography variant="caption" color="text.secondary">
-                                    {seg.weatherText}
-                                  </Typography>
-                                </Box>
-                              </Stack>
-                            </TableCell>
-                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                                {formatTempRange(seg.temperature.minC, seg.temperature.maxC)}
-                              </Typography>
-                              {seg.temperature.apparentC !== undefined && (
-                                <Typography
-                                  variant="caption"
-                                  color="text.secondary"
-                                  sx={{ display: 'block' }}
-                                >
-                                  體感 {seg.temperature.apparentC}°C
-                                </Typography>
-                              )}
-                              {seg.temperature.spreadMinMaxC && (
-                                <Typography
-                                  variant="caption"
-                                  color={seg.confidence === 'low' ? 'error.main' : 'warning.dark'}
-                                  sx={{ display: 'block' }}
-                                >
-                                  {seg.sourceDetails && seg.sourceDetails.length > 1
-                                    ? formatSourceTempComparison(seg.sourceDetails)
-                                    : `分歧 ${seg.temperature.spreadMinMaxC[0]}–${seg.temperature.spreadMinMaxC[1]}°C`}
-                                </Typography>
-                              )}
-                            </TableCell>
-                            <TableCell sx={{ minWidth: 160 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                                {seg.precipitation.probability}%
-                              </Typography>
-                              <LinearProgress
-                                variant="determinate"
-                                value={seg.precipitation.probability}
-                                color={getRainBarColor(seg.precipitation.probability)}
-                                sx={{ height: 5, borderRadius: 2, mt: 0.5 }}
-                              />
-                              {seg.sourceDetails && seg.sourceDetails.length > 1 ? (
-                                <Typography
-                                  variant="caption"
-                                  color={
-                                    seg.confidence === 'low'
-                                      ? 'error.main'
-                                      : seg.confidence === 'medium'
-                                        ? 'warning.dark'
-                                        : 'text.secondary'
-                                  }
-                                  sx={{ display: 'block', mt: 0.25 }}
-                                >
-                                  {formatSourceRainComparison(seg.sourceDetails)}
-                                </Typography>
-                              ) : (
-                                seg.precipitation.probabilitySpread && (
-                                  <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
-                                    分歧 {seg.precipitation.probabilitySpread[0]}–
-                                    {seg.precipitation.probabilitySpread[1]}%
-                                  </Typography>
-                                )
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                                <Chip
-                                  label={seg.sources.map(getProviderShortName).join(' · ')}
-                                  size="small"
-                                  variant="outlined"
-                                />
-                                <Chip
-                                  label={conf.label}
-                                  size="small"
-                                  color={conf.color}
-                                  variant="outlined"
-                                />
-                              </Stack>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
+      {forecast.kind === 'loaded' && <LoadedForecast data={forecast.data} />}
     </Stack>
   );
 }

@@ -259,11 +259,11 @@ describe('@weather/web - MUI Admin App', () => {
     expect(screen.getByText('CWA 20% · Open-Meteo 65% (1.4mm)')).toBeInTheDocument();
     expect(screen.getByText('CWA 18–20° · Open-Meteo 17–21°')).toBeInTheDocument();
 
-    // Switch timeline -> table mode
-    fireEvent.click(screen.getByRole('button', { name: '明細表格' }));
-    expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('體感 17.5°C')).toBeInTheDocument();
-    expect(screen.getByText('CWA 20% · Open-Meteo 65% (1.4mm)')).toBeInTheDocument();
+    // Carousel: summary is card 1; next button moves to the first segment card
+    expect(screen.getByText(/^1 \/ \d+ · 左右滑動切換$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '上一張' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '下一張' }));
+    expect(screen.getByText(/^2 \/ \d+ · 左右滑動切換$/)).toBeInTheDocument();
 
     // Quick-compare another township in the same county (臺北市北投區)
     fireEvent.click(screen.getByRole('button', { name: '臺北市北投區' }));
